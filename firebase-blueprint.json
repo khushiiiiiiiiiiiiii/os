@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Private per-user learning state across Operating Systems lessons, quizzes, flashcards, notes, and streaks.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this progress record.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedLessons": {
+          "type": "array",
+          "description": "List of completed lesson IDs (bounded <= 120)."
+        },
+        "bookmarkedLessons": {
+          "type": "array",
+          "description": "List of bookmarked lesson IDs (bounded <= 120)."
+        },
+        "markedQuestions": {
+          "type": "array",
+          "description": "List of marked question IDs (bounded <= 120)."
+        },
+        "notes": {
+          "type": "object",
+          "description": "Map of lessonId to personal note text."
+        },
+        "quizAttempts": {
+          "type": "array",
+          "description": "Recent quiz attempt records (bounded <= 80)."
+        },
+        "flashcardReviews": {
+          "type": "object",
+          "description": "Map of cardId to Leitner spaced-repetition review state."
+        },
+        "studyMinutes": {
+          "type": "integer",
+          "description": "Cumulative study minutes logged."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Active daily learning streak."
+        },
+        "lastStudyDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "weeklyMinutes": {
+          "type": "array",
+          "description": "7-day array of minutes studied Mon..Sun."
+        },
+        "recentLessons": {
+          "type": "array",
+          "description": "Most recently viewed lesson IDs (bounded <= 12)."
+        },
+        "dailyChallengeDoneDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "preferredVoice": {
+          "type": "string",
+          "enum": ["Charon", "Fenrir", "Puck", "Kore", "Zephyr"],
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last save."
+        }
+      },
+      "required": ["ownerId", "studyMinutes", "streakDays", "lastStudyDate", "preferredVoice", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/state/progress": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Private progress document accessible strictly by the owning authenticated user."
+    }
+  }
+}

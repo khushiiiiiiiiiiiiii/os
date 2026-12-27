@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidProgress(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'studyMinutes',
+          'streakDays',
+          'lastStudyDate',
+          'preferredVoice',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'completedLessons',
+          'bookmarkedLessons',
+          'markedQuestions',
+          'notes',
+          'quizAttempts',
+          'flashcardReviews',
+          'studyMinutes',
+          'streakDays',
+          'lastStudyDate',
+          'weeklyMinutes',
+          'recentLessons',
+          'dailyChallengeDoneDate',
+          'preferredVoice',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.studyMinutes is int && data.studyMinutes >= 0 && data.studyMinutes <= 100000
+        && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000
+        && data.lastStudyDate is string && data.lastStudyDate.size() <= 20
+        && data.preferredVoice is string && data.preferredVoice in ['Charon', 'Fenrir', 'Puck', 'Kore', 'Zephyr']
+        && data.updatedAt == request.time
+        && (!('completedLessons' in data) || (data.completedLessons is list && data.completedLessons.size() <= 120))
+        && (!('bookmarkedLessons' in data) || (data.bookmarkedLessons is list && data.bookmarkedLessons.size() <= 120))
+        && (!('markedQuestions' in data) || (data.markedQuestions is list && data.markedQuestions.size() <= 120))
+        && (!('recentLessons' in data) || (data.recentLessons is list && data.recentLessons.size() <= 12))
+        && (!('weeklyMinutes' in data) || (data.weeklyMinutes is list && data.weeklyMinutes.size() == 7))
+        && (!('quizAttempts' in data) || (data.quizAttempts is list && data.quizAttempts.size() <= 80))
+        && (!('notes' in data) || (data.notes is map && data.notes.size() <= 40))
+        && (!('flashcardReviews' in data) || (data.flashcardReviews is map && data.flashcardReviews.size() <= 60))
+        && (!('dailyChallengeDoneDate' in data) || (data.dailyChallengeDoneDate is string && data.dailyChallengeDoneDate.size() <= 20));
+    }
+
+    match /users/{userId}/state/progress {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) && isValidProgress(incoming(), userId);
+      allow update: if isVerifiedOwner(userId)
+        && isValidProgress(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'completedLessons',
+          'bookmarkedLessons',
+          'markedQuestions',
+          'notes',
+          'quizAttempts',
+          'flashcardReviews',
+          'studyMinutes',
+          'streakDays',
+          'lastStudyDate',
+          'weeklyMinutes',
+          'recentLessons',
+          'dailyChallengeDoneDate',
+          'preferredVoice',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId);
+    }
+  }
+}

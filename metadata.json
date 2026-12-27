@@ -1,0 +1,6 @@
+{
+  "name": "Limitless OS — GATE CSE Mastery",
+  "description": "An interactive, Gojo Satoru-themed AI-powered Operating Systems learning platform for GATE CSE featuring all 11 syllabus modules, visual simulators, flashcards, voice narration, ambient soundtrack, PYQs, quizzes, and a personal AI professor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
